@@ -1,0 +1,11 @@
+{
+  "backend": "builtin",
+  "algorithm": "peak_local_luminance_contrast",
+  "version": 1,
+  "input_range": [0, 255],
+  "luminance_weights": [0.299, 0.587, 0.114],
+  "foreground_window_px": 3,
+  "background_window_px": 15,
+  "score_normalization_dn": 125,
+  "score_range": [0.0, 1.0]
+}

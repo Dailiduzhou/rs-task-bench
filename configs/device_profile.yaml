@@ -1,0 +1,15 @@
+device:
+  hostname_alias: offline-sample
+  hardware_model: unspecified
+  accelerator: none
+  power_supply_note: 使用者可按实际设备填写供电方式
+meter:
+  name: "none (estimated)"
+  measurement_scope: assumed_device_power
+  nominal_sample_hz: 0.0
+  calibration_note: 样例未指定外接仪表
+estimation_fallback:
+  enabled_if_no_sensor: true
+  assumed_idle_power_w: 3.0
+  assumed_active_power_w: 6.5
+  source_note: 使用 SPEC §6.2 的示例假设值，未在此设备上实测

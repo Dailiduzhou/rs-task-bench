@@ -1,0 +1,68 @@
+experiment:
+  name: rs_ship_direct_vs_compress_and_filter
+  seed: 42
+  warmup_runs: 3
+  repeat_runs: 5
+  interleave_paths: true
+  cooldown_s: 0.1  # 快速样例；边缘板卡实测建议 1.0 s
+  measurement_mode: auto
+  min_energy_window_ms: 50.0  # 快速样例；低刷新率外接功率计实测建议 500.0 ms
+
+dataset:
+  name: synthetic_civil_coastal_ships_24
+  source_url: "repo:scripts/generate_sample_dataset.py"
+  manifest_file: data/samples/manifest.csv
+  verify_sha256: true
+
+evaluator:
+  task_type: object_detection
+  backend: builtin
+  model_path: data/models/ship_detector_frozen.json
+  model_sha256: 7e79f5efe1df4818c74d35e8a53e02766189da6bf213f3b4985e1753ad6c9e94
+  conf_threshold: 0.25
+  iou_threshold: 0.50
+  compute_image_metrics: true
+  extra_params: {}
+
+power:
+  backend: auto
+  idle_baseline_s: 2.0  # 快速样例；边缘板卡实测建议 15.0 s
+  sample_interval_ms: 50.0
+  device_profile_file: configs/device_profile.yaml
+  external_csv_path: null
+
+pipelines:
+  - path_id: direct_png
+    type: direct_downlink
+    description: 原始 PNG 直接下传
+    params: {format: png}
+  - path_id: compress_jpeg_q60
+    type: onboard_compress
+    description: JPEG Q60
+    params: {codec: jpeg, quality: 60}
+  - path_id: compress_jpeg_q20
+    type: onboard_compress
+    description: JPEG Q20
+    params: {codec: jpeg, quality: 20}
+  - path_id: compress_webp_q30
+    type: onboard_compress
+    description: WebP Q30
+    params: {codec: webp, quality: 30}
+  - path_id: filter_light_t035
+    type: onboard_filter
+    description: 轻量初筛阈值 0.35，命中下传 PNG
+    params:
+      backend: builtin
+      model_path: data/models/light_screener_frozen.json
+      model_sha256: 1920839593d9f542f37c14426685b815e54c1018760f87112baa0703e1b95353
+      score_threshold: 0.35
+      transmit_format: png
+  - path_id: filter_light_t065
+    type: onboard_filter
+    description: 轻量初筛阈值 0.65，命中下传 PNG
+    params:
+      backend: builtin
+      model_path: data/models/light_screener_frozen.json
+      model_sha256: 1920839593d9f542f37c14426685b815e54c1018760f87112baa0703e1b95353
+      score_threshold: 0.65
+      transmit_format: png

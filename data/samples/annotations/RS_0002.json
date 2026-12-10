@@ -1,0 +1,22 @@
+{
+  "sample_id": "RS_0002",
+  "task_type": "object_detection",
+  "has_target": true,
+  "label": null,
+  "boxes": [
+    {
+      "x1": 96,
+      "y1": 45,
+      "x2": 110,
+      "y2": 63,
+      "label": "ship"
+    },
+    {
+      "x1": 210,
+      "y1": 190,
+      "x2": 223,
+      "y2": 198,
+      "label": "ship"
+    }
+  ]
+}
