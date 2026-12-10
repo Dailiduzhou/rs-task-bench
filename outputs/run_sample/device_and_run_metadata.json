@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_1ad3aac5485b44d2b0f1a88066d8a1f5",
+  "generated_at_utc": "2026-12-10T08:39:20.670141Z",
+  "tool_version": "0.1.0",
+  "git_commit": null,
+  "seed": 42,
+  "protocol": {
+    "name": "rs_ship_direct_vs_compress_and_filter",
+    "seed": 42,
+    "warmup_runs": 3,
+    "repeat_runs": 5,
+    "interleave_paths": true,
+    "cooldown_s": 0.1,
+    "measurement_mode": "auto",
+    "min_energy_window_ms": 50.0,
+    "pipelines": [
+      {
+        "path_id": "direct_png",
+        "type": "direct_downlink",
+        "description": "原始 PNG 直接下传",
+        "params": {
+          "format": "png"
+        }
+      },
+      {
+        "path_id": "compress_jpeg_q60",
+        "type": "onboard_compress",
+        "description": "JPEG Q60",
+        "params": {
+          "codec": "jpeg",
+          "quality": 60
+        }
+      },
+      {
+        "path_id": "compress_jpeg_q20",
+        "type": "onboard_compress",
+        "description": "JPEG Q20",
+        "params": {
+          "codec": "jpeg",
+          "quality": 20
+        }
+      },
+      {
+        "path_id": "compress_webp_q30",
+        "type": "onboard_compress",
+        "description": "WebP Q30",
+        "params": {
+          "codec": "webp",
+          "quality": 30
+        }
+      },
+      {
+        "path_id": "filter_light_t035",
+        "type": "onboard_filter",
+        "description": "轻量初筛阈值 0.35，命中下传 PNG",
+        "params": {
+          "backend": "builtin",
+          "model_path": "data/models/light_screener_frozen.json",
+          "model_sha256": "1920839593d9f542f37c14426685b815e54c1018760f87112baa0703e1b95353",
+          "score_threshold": 0.35,
+          "transmit_format": "png"
+        }
+      },
+      {
+        "path_id": "filter_light_t065",
+        "type": "onboard_filter",
+        "description": "轻量初筛阈值 0.65，命中下传 PNG",
+        "params": {
+          "backend": "builtin",
+          "model_path": "data/models/light_screener_frozen.json",
+          "model_sha256": "1920839593d9f542f37c14426685b815e54c1018760f87112baa0703e1b95353",
+          "score_threshold": 0.65,
+          "transmit_format": "png"
+        }
+      }
+    ]
+  },
+  "device": {
+    "hostname_alias": "offline-sample",
+    "hardware_model": "unspecified",
+    "accelerator": "none",
+    "power_supply_note": "使用者可按实际设备填写供电方式",
+    "os": "Linux-7.3.6-zen1-2-zen-x86_64-with-glibc2.44",
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "ram_total_mb": 15760.00390625,
+    "python_version": "3.11.15",
+    "cpu_governor": "powersave",
+    "power_plugged": null,
+    "temperature_c": {
+      "acpitz": [
+        27.8
+      ],
+      "nvme": [
+        38.85,
+        38.85
+      ],
+      "iwlwifi_1": [
+        49.0
+      ],
+      "coretemp": [
+        52.0,
+        53.0,
+        51.0,
+        52.0,
+        51.0
+      ]
+    }
+  },
+  "power_measurement": {
+    "energy_source_type": "estimated",
+    "meter_name": "none (estimated)",
+    "measurement_scope": "assumed_device_power",
+    "nominal_sample_hz": 0.0,
+    "idle_baseline_s": 2.0000851370004966,
+    "idle_power_w_mean": 3.0,
+    "idle_power_w_std": 0.0,
+    "idle_sample_count": 0,
+    "estimation_parameters": {
+      "enabled_if_no_sensor": true,
+      "assumed_idle_power_w": 3.0,
+      "assumed_active_power_w": 6.5,
+      "source_note": "使用 SPEC §6.2 的示例假设值，未在此设备上实测"
+    },
+    "auto_probe_errors": [
+      "rapl: [Errno 13] Permission denied: '/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/energy_uj'",
+      "jetson_ina: No INA3221 power channels under /sys",
+      "nvml: NVML requires uv sync --frozen --extra nvml"
+    ]
+  },
+  "dataset_snapshot": {
+    "name": "synthetic_civil_coastal_ships_24",
+    "manifest_sha256": "dcdf063414974be31971c26a49ea91be1da8b587459882274c947329553e08dd",
+    "sample_count": 24,
+    "positive_sample_count": 12,
+    "total_gt_targets": 24
+  },
+  "evaluator_snapshot": {
+    "task_type": "object_detection",
+    "backend": "builtin",
+    "model_path": "data/models/ship_detector_frozen.json",
+    "model_sha256": "7e79f5efe1df4818c74d35e8a53e02766189da6bf213f3b4985e1753ad6c9e94",
+    "conf_threshold": 0.25,
+    "iou_threshold": 0.5,
+    "compute_image_metrics": true,
+    "extra_params": {},
+    "map_at_50_by_path": {
+      "direct_png": 0.9037247474747473,
+      "compress_jpeg_q60": 0.9077380952380953,
+      "compress_jpeg_q20": 0.9166666666666666,
+      "compress_webp_q30": 0.8937500000000002,
+      "filter_light_t035": 0.9037247474747473,
+      "filter_light_t065": 0.5
+    }
+  },
+  "known_failures": []
+}
