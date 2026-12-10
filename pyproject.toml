@@ -1,0 +1,44 @@
+[project]
+name = "rs-task-bench"
+version = "0.1.0"
+description = "Remote sensing onboard image processing and downlink performance benchmark"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pillow>=10.3",
+    "psutil>=5.9",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "scikit-image>=0.23",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.18"]
+torch = ["torch>=2.3", "torchvision>=0.18"]
+nvml = ["nvidia-ml-py>=12.535"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+rs-bench = "rs_bench.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rs_bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
