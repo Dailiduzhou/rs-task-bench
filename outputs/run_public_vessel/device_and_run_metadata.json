@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_d5fac7ace7934653b0231a2036e192e3",
+  "generated_at_utc": "2026-12-12T06:20:37.624511Z",
+  "tool_version": "0.1.0",
+  "git_commit": "f14a47568f1a0cd0603a94cde8f59f58aef5d8f5",
+  "seed": 42,
+  "protocol": {
+    "name": "rs_sen2ms_open_water_direct_vs_compress_and_filter",
+    "seed": 42,
+    "warmup_runs": 3,
+    "repeat_runs": 5,
+    "interleave_paths": true,
+    "cooldown_s": 0.1,
+    "measurement_mode": "auto",
+    "min_energy_window_ms": 50.0,
+    "pipelines": [
+      {
+        "path_id": "direct_png",
+        "type": "direct_downlink",
+        "description": "原始 PNG 直接下传",
+        "params": {
+          "format": "png"
+        }
+      },
+      {
+        "path_id": "compress_jpeg_q60",
+        "type": "onboard_compress",
+        "description": "JPEG Q60",
+        "params": {
+          "codec": "jpeg",
+          "quality": 60
+        }
+      },
+      {
+        "path_id": "compress_jpeg_q20",
+        "type": "onboard_compress",
+        "description": "JPEG Q20",
+        "params": {
+          "codec": "jpeg",
+          "quality": 20
+        }
+      },
+      {
+        "path_id": "compress_webp_q30",
+        "type": "onboard_compress",
+        "description": "WebP Q30",
+        "params": {
+          "codec": "webp",
+          "quality": 30
+        }
+      },
+      {
+        "path_id": "filter_light_t050",
+        "type": "onboard_filter",
+        "description": "轻量初筛宽松阈值 0.50，命中下传 PNG",
+        "params": {
+          "backend": "builtin",
+          "model_path": "data/models/sen2ms_light_screener_frozen.json",
+          "model_sha256": "e6763aafb1af9488fb5207a7d0a87a11b19cadf552faa4ea9ab8daaf3d492f3e",
+          "score_threshold": 0.5,
+          "transmit_format": "png"
+        }
+      },
+      {
+        "path_id": "filter_light_t075",
+        "type": "onboard_filter",
+        "description": "轻量初筛保召回阈值 0.75，命中下传 PNG",
+        "params": {
+          "backend": "builtin",
+          "model_path": "data/models/sen2ms_light_screener_frozen.json",
+          "model_sha256": "e6763aafb1af9488fb5207a7d0a87a11b19cadf552faa4ea9ab8daaf3d492f3e",
+          "score_threshold": 0.75,
+          "transmit_format": "png"
+        }
+      }
+    ]
+  },
+  "device": {
+    "hostname_alias": "offline-sample",
+    "hardware_model": "unspecified",
+    "accelerator": "none",
+    "power_supply_note": "使用者可按实际设备填写供电方式",
+    "os": "Linux-7.3.8-zen1-1-zen-x86_64-with-glibc2.44",
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "ram_total_mb": 15759.9453125,
+    "python_version": "3.11.15",
+    "cpu_governor": "powersave",
+    "power_plugged": true,
+    "temperature_c": {
+      "acpitz": [
+        27.8
+      ],
+      "nvme": [
+        35.85,
+        35.85
+      ],
+      "coretemp": [
+        60.0,
+        56.0,
+        50.0,
+        60.0,
+        51.0
+      ],
+      "iwlwifi_1": [
+        49.0
+      ]
+    }
+  },
+  "power_measurement": {
+    "energy_source_type": "estimated",
+    "meter_name": "none (estimated)",
+    "measurement_scope": "assumed_device_power",
+    "nominal_sample_hz": 0.0,
+    "idle_baseline_s": 2.000084212002548,
+    "idle_power_w_mean": 3.0,
+    "idle_power_w_std": 0.0,
+    "idle_sample_count": 0,
+    "estimation_parameters": {
+      "enabled_if_no_sensor": true,
+      "assumed_idle_power_w": 3.0,
+      "assumed_active_power_w": 6.5,
+      "source_note": "使用 SPEC §6.2 的示例假设值，未在此设备上实测"
+    },
+    "auto_probe_errors": [
+      "rapl: [Errno 13] Permission denied: '/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/energy_uj'",
+      "jetson_ina: No INA3221 power channels under /sys",
+      "nvml: NVML requires uv sync --frozen --extra nvml"
+    ]
+  },
+  "dataset_snapshot": {
+    "name": "sen2ms_open_water_vessel_60",
+    "manifest_sha256": "2174a7322c7de247b4a185c5895c666c9f15114f300f13c125986db8be03bccb",
+    "sample_count": 60,
+    "positive_sample_count": 36,
+    "total_gt_targets": 39
+  },
+  "evaluator_snapshot": {
+    "task_type": "object_detection",
+    "backend": "builtin",
+    "model_path": "data/models/sen2ms_ship_detector_frozen.json",
+    "model_sha256": "886cfbcfe6a5599d299e2b2a4f4a1e7d660b262177c6d6599d91fc15a955a000",
+    "conf_threshold": 0.4,
+    "iou_threshold": 0.5,
+    "compute_image_metrics": true,
+    "extra_params": {},
+    "map_at_50_by_path": {
+      "direct_png": 0.28081122368963557,
+      "compress_jpeg_q60": 0.33887099583210806,
+      "compress_jpeg_q20": 0.28136786053452717,
+      "compress_webp_q30": 0.29312985602965125,
+      "filter_light_t050": 0.28081122368963557,
+      "filter_light_t075": 0.28081122368963557
+    }
+  },
+  "known_failures": []
+}
