@@ -40,6 +40,18 @@ sample_id,image_relpath,annotation_relpath,sha256,width,height,channels,has_targ
 
 图像和标注路径相对于清单目录，摘要对应实际图像文件字节。每份标注 JSON 包含匹配的 `sample_id`、`task_type`、`has_target`，检测任务使用 `boxes`（左闭右开的像素坐标 `x1,y1,x2,y2` 和 `label`）；分类任务填写 `label`，并定义正类与背景类。筛选实验需同时有正负样本。权重清单 `data/models/checksums.sha256` 中的文件名相对于该清单目录。校验失败时 CLI 输出诊断，运行期只读取本地文件。
 
+公开数据配置 `configs/benchmark_public_vessel.yaml` 使用 `data/public_vessel/` 中的 60 张 128 × 128 真彩色切片（36 张含船共 39 个目标，24 张无船）。图像取自 Zenodo 上的 [Sentinel-2 Multispectral Vessel Dataset](https://doi.org/10.5281/zenodo.15571607)（CC BY 4.0），为数据集发布的预览 PNG 原件。子集只收录元数据标注为纯水域的切片，云量不限，并排除了 129 × 129 的预览图。
+
+`sen2ms_*` 冻结模型的参数由 `scripts/calibrate_public_vessel_models.py` 在另外 100 张不进入仓库的校准切片上确定，校准集与基准集没有重叠。检测器在校准集上的 F1 为 0.423。筛选器阈值 0.50 和 0.75 分别对应 100% 和 90% 的校准正样本召回率。内置亮度对比模型在真实 10 m 影像上的检出能力有限，无船切片依据 AIS 标注，未开启 AIS 的船只会被计为误检，解读该配置的质量指标时需要考虑这两点。
+
+重新生成子集和模型需要先下载压缩包，再依次运行两个脚本。校准结果若改变了模型文件，需要同步更新配置和 `checksums.sha256` 中的摘要：
+
+```bash
+curl -L -o SEN2MS_Vessel_BBoxes.zip "https://zenodo.org/records/15571607/files/SEN2MS_Vessel_BBoxes.zip?download=1"
+uv run python scripts/prepare_public_vessel_subset.py --zip SEN2MS_Vessel_BBoxes.zip --calibration-out /tmp/rs-sen2ms-calibration
+uv run python scripts/calibrate_public_vessel_models.py --calibration-dir /tmp/rs-sen2ms-calibration
+```
+
 ## 执行与测量边界
 
 runner 固定随机种子，采集空闲基线，执行预热与正式重复，再由聚合器导出结果。各管线读取编码文件，在星上窗口内完成读取/解码、计算、编码。地面重建和评估在窗口结束后执行。体积使用实际文件和待下传载荷的字节数。短窗口在 auto 模式下循环执行，按循环次数摊分能耗。样例默认配置为 3 轮预热、5 轮正式重复、2.0 s 空闲基线、0.1 s 冷却间隔与 50 ms 最小能耗窗口（约 1 分钟可完成全量 24 样本 × 6 路径复现）；在边缘板卡配合低刷新率外接功率计实测时，建议按 `SPEC.md` 调高至 `idle_baseline_s: 15.0`、`cooldown_s: 1.0` 与 `min_energy_window_ms: 500.0`。

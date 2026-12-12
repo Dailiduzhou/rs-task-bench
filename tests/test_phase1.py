@@ -40,6 +40,14 @@ def test_fixed_inputs(config):
     ).estimation_fallback.enabled_if_no_sensor
 
 
+def test_public_vessel_inputs():
+    config = load_benchmark_config(ROOT / "configs/benchmark_public_vessel.yaml")
+    snap = verify_dataset_and_models(config, ROOT)
+    assert (snap.sample_count, snap.positive_sample_count, snap.total_gt_targets) == (60, 36, 39)
+    records = load_manifest(ROOT / config.dataset.manifest_file)
+    assert all((r.width, r.height, r.channels) == (128, 128, 3) for r in records)
+
+
 def test_output_headers():
     assert MeasurementRawRecord.CSV_COLUMNS == (
         "run_id",

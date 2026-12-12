@@ -1,0 +1,15 @@
+{
+  "sample_id": "S2V_0036",
+  "task_type": "object_detection",
+  "has_target": true,
+  "label": null,
+  "boxes": [
+    {
+      "x1": 56.5602,
+      "y1": 51.7411,
+      "x2": 71.9472,
+      "y2": 85.7279,
+      "label": "ship"
+    }
+  ]
+}

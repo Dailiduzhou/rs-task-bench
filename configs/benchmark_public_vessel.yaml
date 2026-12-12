@@ -1,0 +1,68 @@
+experiment:
+  name: rs_sen2ms_open_water_direct_vs_compress_and_filter
+  seed: 42
+  warmup_runs: 3
+  repeat_runs: 5
+  interleave_paths: true
+  cooldown_s: 0.1  # 快速样例；边缘板卡实测建议 1.0 s
+  measurement_mode: auto
+  min_energy_window_ms: 50.0  # 快速样例；低刷新率外接功率计实测建议 500.0 ms
+
+dataset:
+  name: sen2ms_open_water_vessel_60
+  source_url: "https://zenodo.org/records/15571607"
+  manifest_file: data/public_vessel/manifest.csv
+  verify_sha256: true
+
+evaluator:
+  task_type: object_detection
+  backend: builtin
+  model_path: data/models/sen2ms_ship_detector_frozen.json
+  model_sha256: 886cfbcfe6a5599d299e2b2a4f4a1e7d660b262177c6d6599d91fc15a955a000
+  conf_threshold: 0.40
+  iou_threshold: 0.50
+  compute_image_metrics: true
+  extra_params: {}
+
+power:
+  backend: auto
+  idle_baseline_s: 2.0  # 快速样例；边缘板卡实测建议 15.0 s
+  sample_interval_ms: 50.0
+  device_profile_file: configs/device_profile.yaml
+  external_csv_path: null
+
+pipelines:
+  - path_id: direct_png
+    type: direct_downlink
+    description: 原始 PNG 直接下传
+    params: {format: png}
+  - path_id: compress_jpeg_q60
+    type: onboard_compress
+    description: JPEG Q60
+    params: {codec: jpeg, quality: 60}
+  - path_id: compress_jpeg_q20
+    type: onboard_compress
+    description: JPEG Q20
+    params: {codec: jpeg, quality: 20}
+  - path_id: compress_webp_q30
+    type: onboard_compress
+    description: WebP Q30
+    params: {codec: webp, quality: 30}
+  - path_id: filter_light_t050
+    type: onboard_filter
+    description: 轻量初筛宽松阈值 0.50，命中下传 PNG
+    params:
+      backend: builtin
+      model_path: data/models/sen2ms_light_screener_frozen.json
+      model_sha256: e6763aafb1af9488fb5207a7d0a87a11b19cadf552faa4ea9ab8daaf3d492f3e
+      score_threshold: 0.50
+      transmit_format: png
+  - path_id: filter_light_t075
+    type: onboard_filter
+    description: 轻量初筛保召回阈值 0.75，命中下传 PNG
+    params:
+      backend: builtin
+      model_path: data/models/sen2ms_light_screener_frozen.json
+      model_sha256: e6763aafb1af9488fb5207a7d0a87a11b19cadf552faa4ea9ab8daaf3d492f3e
+      score_threshold: 0.75
+      transmit_format: png

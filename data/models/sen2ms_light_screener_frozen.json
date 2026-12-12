@@ -1,0 +1,40 @@
+{
+  "backend": "builtin",
+  "algorithm": "peak_local_luminance_contrast",
+  "version": 1,
+  "input_range": [
+    0,
+    255
+  ],
+  "luminance_weights": [
+    0.299,
+    0.587,
+    0.114
+  ],
+  "foreground_window_px": 1,
+  "background_window_px": 15,
+  "score_normalization_dn": 25,
+  "score_range": [
+    0.0,
+    1.0
+  ],
+  "calibration": {
+    "dataset": "zenodo:10.5281/zenodo.15571607 water-only chips, calibration partition, seed 42",
+    "chips": 100,
+    "positive_chips": 60,
+    "boxes": 64,
+    "objective": "maximize positive recall + negative drop rate at 0.5",
+    "operating_points": {
+      "permissive": {
+        "threshold": 0.5,
+        "positive_recall": 1.0,
+        "negative_drop_rate": 0.575
+      },
+      "recall_oriented": {
+        "threshold": 0.75,
+        "positive_recall": 0.9,
+        "negative_drop_rate": 0.6
+      }
+    }
+  }
+}
