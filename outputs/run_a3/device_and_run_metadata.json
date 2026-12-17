@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_6d2d5ca5460c4f04af6834a0a2f53fc2",
+  "generated_at_utc": "2026-12-17T03:04:31.962210Z",
+  "tool_version": "0.1.0",
+  "git_commit": "918b19529837937cd8249ba8c65262163ba2d145",
+  "seed": 42,
+  "protocol": {
+    "name": "rs_a3_direct_vs_jpeg_q60",
+    "seed": 42,
+    "warmup_runs": 1,
+    "repeat_runs": 3,
+    "interleave_paths": true,
+    "cooldown_s": 0.1,
+    "measurement_mode": "auto",
+    "min_energy_window_ms": 50.0,
+    "pipelines": [
+      {
+        "path_id": "direct_png",
+        "type": "direct_downlink",
+        "description": "原始 PNG 直接下传",
+        "params": {
+          "format": "png"
+        }
+      },
+      {
+        "path_id": "compress_jpeg_q60",
+        "type": "onboard_compress",
+        "description": "JPEG Q60",
+        "params": {
+          "codec": "jpeg",
+          "quality": 60
+        }
+      }
+    ]
+  },
+  "device": {
+    "hostname_alias": "nyarch-i5-1135g7-a3",
+    "hardware_model": "11th Gen Intel Core i5-1135G7，4 个物理核 / 8 个逻辑 CPU，约 16 GiB RAM，x86_64 Linux",
+    "accelerator": "none",
+    "power_supply_note": "采集时 AC 已连接，builtin 评估器仅使用 CPU",
+    "os": "Linux-7.3.8-zen1-1-zen-x86_64-with-glibc2.44",
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "ram_total_mb": 15759.94921875,
+    "python_version": "3.11.15",
+    "cpu_governor": "powersave",
+    "power_plugged": true,
+    "temperature_c": {
+      "acpitz": [
+        27.8
+      ],
+      "nvme": [
+        48.85,
+        48.85
+      ],
+      "coretemp": [
+        56.0,
+        54.0,
+        56.0,
+        54.0,
+        53.0
+      ],
+      "iwlwifi_1": [
+        49.0
+      ]
+    }
+  },
+  "power_measurement": {
+    "energy_source_type": "estimated",
+    "meter_name": "none (estimated)",
+    "measurement_scope": "assumed_device_power",
+    "nominal_sample_hz": 0.0,
+    "idle_baseline_s": 2.000082974000179,
+    "idle_power_w_mean": 3.0,
+    "idle_power_w_std": 0.0,
+    "idle_sample_count": 0,
+    "estimation_parameters": {
+      "enabled_if_no_sensor": true,
+      "assumed_idle_power_w": 3.0,
+      "assumed_active_power_w": 6.5,
+      "source_note": "使用 SPEC §6.2 的示例假设功率，未在此设备实测"
+    },
+    "auto_probe_errors": []
+  },
+  "dataset_snapshot": {
+    "name": "sen2ms_open_water_vessel_a3_20",
+    "manifest_sha256": "b409ed5b21c5af28e9d271c79a8b2b5c956fdfbaa9a78dbc3386a18a841c3341",
+    "sample_count": 20,
+    "positive_sample_count": 10,
+    "total_gt_targets": 11
+  },
+  "evaluator_snapshot": {
+    "task_type": "object_detection",
+    "backend": "builtin",
+    "model_path": "data/models/sen2ms_ship_detector_frozen.json",
+    "model_sha256": "886cfbcfe6a5599d299e2b2a4f4a1e7d660b262177c6d6599d91fc15a955a000",
+    "conf_threshold": 0.4,
+    "iou_threshold": 0.5,
+    "compute_image_metrics": true,
+    "extra_params": {},
+    "map_at_50_by_path": {
+      "direct_png": 0.18707034042787216,
+      "compress_jpeg_q60": 0.1886964886964887
+    }
+  },
+  "known_failures": []
+}

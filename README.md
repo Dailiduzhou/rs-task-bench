@@ -52,6 +52,36 @@ uv run python scripts/prepare_public_vessel_subset.py --zip SEN2MS_Vessel_BBoxes
 uv run python scripts/calibrate_public_vessel_models.py --calibration-dir /tmp/rs-sen2ms-calibration
 ```
 
+## A3 → A4 交付
+
+在已准备好依赖的仓库根目录依次执行以下两条命令。第一条负责校验、测量、复算和绘图，第二条在同一运行目录核对原始记录与画像并导出两张表。
+
+```bash
+CONFIG=configs/benchmark_a3.yaml OUT_DIR=outputs/run_a3 ./scripts/run_reproduce.sh
+uv run --offline --frozen python scripts/export_a3_delivery.py --run-dir outputs/run_a3
+```
+
+**冻结输入**来自 [Sentinel-2 Multispectral Vessel Dataset](https://zenodo.org/records/15571607)（CC BY 4.0）。从仓内 60 图清单 `data/public_vessel/manifest.csv` 按 `has_target` 分组，各组保持原顺序。用同一个 Python `random.Random(42)` 先从正样本、再从负样本各调用一次 `sample(组, 10)`，合并后按 `sample_id` 升序冻结。选择不使用模型结果，图像与标注均复用原文件。
+
+- `data/public_vessel/manifest_a3_20.csv` 的 SHA256 为 `b409ed5b21c5af28e9d271c79a8b2b5c956fdfbaa9a78dbc3386a18a841c3341`。
+- `verify-dataset` 校验图像和模型摘要、标注语义。测试另按同目录的 `annotations_a3_20.sha256` 逐个校验 20 份标注的文件字节，路径相对于该目录。
+- 固定前 5 张为 `S2V_0002`、`S2V_0004`、`S2V_0005`、`S2V_0008`、`S2V_0015`。导出器自动选取它们的两条路径，按 3 次正式耗时输出最小值、中位数、最大值（秒）和极差占中位数的百分比，不设波动合格线。
+
+**测量协议**固定种子 42，交错执行 `direct_png`（原始 PNG，`format: png`）和 `compress_jpeg_q60`（`codec: jpeg`，`quality: 60`）。每图每路径预热 1 轮、正式 3 轮。两条路径共用 builtin 冻结检测器 `sen2ms_ship_detector_frozen.json`、同一标注、置信度阈值 0.40 和 NMS IoU 阈值 0.50。该亮度对比检测器的船舶检出能力有限，结果仅反映这组切片与冻结判定器，不能外推为通用遥感性能。
+
+**[ESTIMATED]** `configs/device_profile_a3.yaml` 记录 x86_64 Linux、11th Gen Intel Core i5-1135G7（4 个物理核、8 个逻辑 CPU）、约 16 GiB RAM，AC 已连接，无加速器，评估仅用 CPU。未使用外接功率计或板载传感器，固定 `power.backend: estimated`。空闲 3.0 W、活动 6.5 W 取自 SPEC §6.2 示例，未在此设备实测。A4 可使用、忽略或在场景中替换估算能耗，保留原表来源。
+
+**回查与使用**时，用 `(run_id, task_id, processing_mode)` 对应 `measurements_raw.csv` 的 `(run_id, sample_id, path_id)`。完整配对时，`task_costs.csv` 应有 40 行，`latency_repeatability.csv` 应有 10 行。缺轮或记录不一致时导出失败，原始表保留错误行。若目录内已有这两张旧表，脚本将其移至 `invalid-delivery-*` 子目录，避免误用。详见 [SPEC §6.6](SPEC.md#66-a3--a4-交付)。
+
+- `latency_s = latency_ms_median / 1000`，只计正式轮星上解码、计算和编码，排除地面重建与推理。实际输入和载荷字节不换算，`energy_j` 直接取正式轮总能耗中位数（焦耳）。
+- `quality_f1 = sample_f1 = 2TP / (2TP + FP + FN)`，无目标且无误报时为 1。保留真值数与 TP、FP、FN。A4 场景独立配置任务质量合格阈值，检测置信度仅用于检测器筛选预测。
+
+**本次正式产物**位于 `outputs/run_a3/`，运行 ID 为 `run_6d2d5ca5460c4f04af6834a0a2f53fc2`。实际包含 160 条原始记录（40 条预热、120 条正式）、40 行样本画像、40 行任务成本和 10 行波动报告，`known_failures` 为空。独立复算已核对逐组轮数、秒制中位数、字节、焦耳和波动公式。
+
+- JPEG Q60 总载荷从 349267 字节降至 27908 字节，体积减少 92.0096%；直接路径与压缩路径的全局 F1 分别为 0.2414 和 0.2143。这些较低质量值如实反映当前冻结检测器，不能外推为通用遥感性能。
+- 固定 5 图的 10 组 `latency_range_over_median_pct` 实测范围为 9.9706%–45.2810%，完整值见 `latency_repeatability.csv`；未设置波动合格线，也未删除或平滑极值。
+- **A4 实读待联调**：本机未提供 A4 回放器的真实加载器，因此本次没有执行或伪造 A4 实读记录。仓内测试和独立复算不替代该步骤；待加载器可用后，应读取本次 `task_costs.csv`，保存真实命令、20 个任务的双模式计数、单位/质量检查及能耗来源分支结果。
+
 ## 执行与测量边界
 
 runner 固定随机种子，采集空闲基线，执行预热与正式重复，再由聚合器导出结果。各管线读取编码文件，在星上窗口内完成读取/解码、计算、编码。地面重建和评估在窗口结束后执行。体积使用实际文件和待下传载荷的字节数。短窗口在 auto 模式下循环执行，按循环次数摊分能耗。样例默认配置为 3 轮预热、5 轮正式重复、2.0 s 空闲基线、0.1 s 冷却间隔与 50 ms 最小能耗窗口（约 1 分钟可完成全量 24 样本 × 6 路径复现）；在边缘板卡配合低刷新率外接功率计实测时，建议按 `SPEC.md` 调高至 `idle_baseline_s: 15.0`、`cooldown_s: 1.0` 与 `min_energy_window_ms: 500.0`。

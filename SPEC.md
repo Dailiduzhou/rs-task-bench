@@ -52,7 +52,7 @@
    * 基于 `uv` 管理 Python 版本与锁文件（`pyproject.toml` + `uv.lock` + `.python-version`），提供 `verify-dataset`、`run`、`summarize`、`plot` 子命令、自动化单元测试与一键复现脚本。
 
 ### 1.3 验收目标与交付清单
-* **第一周演示目标**：在一批固定民用遥感图像（如 20–50 张）上完整跑通直接下传与至少一条压缩/筛选路径，输出包含体积、耗时、任务质量与能耗字段的逐样本记录表。
+* **基础演示目标**：在一批固定民用遥感图像（如 20–50 张）上完整跑通直接下传与至少一条压缩/筛选路径，输出包含体积、耗时、任务质量与能耗字段的逐样本记录表。
 * **最终交付包**：
   1. 可运行的源码与 `uv` 锁文件（`pyproject.toml`、`uv.lock`、`.python-version`）；
   2. 固定遥感样本集清单（及样本获取/校验说明，小规模测试样例直接随仓固定）、配置文件与冻结模型权重校验信息；
@@ -233,7 +233,7 @@ testpaths = ["tests"]
 ## 四、数据集、双路径与统一质量判定规范
 
 ### 4.1 固定民用遥感样本集规范
-* **推荐公开数据源**（任选其一构建固定 50–200 张切片子集，第 1 周先锁定 20–30 张跑通）：
+* **推荐公开数据源**（任选其一构建固定 50–200 张切片子集，初始阶段先锁定 20–30 张跑通）：
   * **目标检测方向（推荐）**：公开民用遥感舰船/目标数据集切片（如 HRSC2016、Airbus Ship Detection 公开切片、DIOR 或 DOTA 公开民用子集），统一转换为标准 RGB PNG/TIFF 图像与统一 JSON 标注。
   * **场景/目标存在性分类方向（轻量备选）**：公开民用遥感多类/二分类数据集（如 EuroSAT RGB、UC Merced Land Use 抽样子集）。
 * **样本清单契约（`data/samples/manifest.csv`）**：
@@ -539,6 +539,54 @@ estimation_fallback:
 
 ---
 
+### 6.6 A3 → A4 交付
+
+`scripts/export_a3_delivery.py --run-dir DIR` 只读取 DIR 下的 `device_and_run_metadata.json`、`measurements_raw.csv` 和 `sample_profiles.csv`。两张交付表使用 UTF-8 CSV，按 `task_id` 升序，每图先 `direct_png` 后 `compress_jpeg_q60`。下列表头固定列顺序，不改变 §6.3–6.5 的输入契约。
+
+#### 冻结实验身份
+
+- 元数据 `dataset_snapshot` 的 `name` 必须为 `sen2ms_open_water_vessel_a3_20`，`manifest_sha256` 为 `b409ed5b21c5af28e9d271c79a8b2b5c956fdfbaa9a78dbc3386a18a841c3341`，`sample_count=20`、`positive_sample_count=10`、`total_gt_targets=11`。
+- 导出器内置冻结清单 `manifest_a3_20.csv` 的 20 个有序 ID，由测试与清单逐项核对。原始表和画像的任务集合均须与冻结集合完全一致。重复性表固定取 `S2V_0002`、`S2V_0004`、`S2V_0005`、`S2V_0008`、`S2V_0015`，不随输入变化。
+- 元数据顶层 `seed` 与 `protocol.seed` 均须为 42。协议须满足 `warmup_runs=1`、`repeat_runs=3`、`interleave_paths=true`。
+- `protocol.pipelines` 依次且仅包含 `direct_png`（`direct_downlink`，`params={format: png}`）和 `compress_jpeg_q60`（`onboard_compress`，`params={codec: jpeg, quality: 60}`）。参数须完全一致，`description` 不参与校验。
+- `evaluator_snapshot` 须满足 `task_type=object_detection`、`backend=builtin`、`model_path=data/models/sen2ms_ship_detector_frozen.json`、`model_sha256=886cfbcfe6a5599d299e2b2a4f4a1e7d660b262177c6d6599d91fc15a955a000`、`conf_threshold=0.40`、`iou_threshold=0.50`。
+
+#### 任务成本表 `task_costs.csv` [ESTIMATED]
+
+```csv
+run_id,task_id,processing_mode,transmitted,input_bytes,output_bytes,latency_s,quality_f1,gt_target_count,tp,fp,fn,energy_j,energy_source_type
+```
+
+每图每路径一行，完整交付为 20 × 2 = 40 个唯一键。`run_id` 取自元数据，`task_id` 和 `processing_mode` 分别取画像的 `sample_id` 和 `path_id`。两张表均按这三个字段回查原始表的 `(run_id, sample_id, path_id)`，再按 `is_warmup` 和 `repeat_idx` 区分轮次。
+
+| 字段 | 来源、单位与语义 |
+| --- | --- |
+| `transmitted` | 画像下传布尔值。两条路径均下传。 |
+| `input_bytes`、`output_bytes` | 画像中的原始 PNG 和实际待传码流字节数，整数，原值保留。 |
+| `latency_s` | 画像 `latency_ms_median / 1000`，正式轮星上处理耗时中位数，秒。 |
+| `quality_f1` | 画像 `sample_f1`，无量纲，等于 `2TP / (2TP + FP + FN)`，分母为零取 1。任务合格线由 A4 场景独立设定，不导出合格布尔值。 |
+| `gt_target_count`、`tp`、`fp`、`fn` | 画像中单图真值、命中、误报和漏检目标数，整数，重复轮不累加。 |
+| `energy_j` | 画像 `energy_total_j_median`，单样本总能耗中位数，焦耳，原值保留。 |
+| `energy_source_type` | 原样保留画像来源。本次交付只允许 `estimated`，展示标注为 **[ESTIMATED]**。 |
+
+#### 耗时重复性表 `latency_repeatability.csv`
+
+```csv
+run_id,task_id,processing_mode,repeat_count,latency_min_s,latency_median_s,latency_max_s,latency_range_over_median_pct
+```
+
+取冻结清单按 `sample_id` 排序的前 5 个任务，每个任务两条路径，共 10 个唯一键。每组 `repeat_count = 3`，仅使用同键成功正式轮的 `latency_ms`。最小值、中位数、最大值分别除以 1000 得到秒值。波动百分比为 `(max - min) / median * 100`，中位数为零时报错，不设通过阈值，不剔除极值。
+
+#### 完整性与失败保留
+
+- 元数据须有非空运行 ID、20 个样本、1 轮预热和 3 轮正式的协议，且无已知失败。每行原始记录的运行 ID 必须与元数据一致。元数据 `power_measurement.energy_source_type`、全部原始行（含预热）、画像和成本表必须统一为 `estimated`，缺失、混用或出现实测来源均拒绝导出。
+- 原始分组与画像必须恰好覆盖相同的 20 图双路径组合，画像键不得重复。同图两路径的输入字节和真值数须相同。按每图计一次的真值数复核正样本数和目标总数，两者均须与数据集快照一致。每组必须恰有 1 条预热（轮次 0）和 3 条正式记录（轮次 1、2、3），全部 `status=ok`。逐轮核对路径类型、下传决策、字节和质量计数，并校验单图 F1。
+- 逐行检查原始记录（含预热）的 `decode_ms`、`compute_ms`、`encode_ms`、`latency_ms`、`energy_total_j` 和 `energy_incremental_j` 均为有限非负数。`latency_ms` 必须与 `decode_ms + compute_ms + encode_ms` 一致，按 `math.isclose` 比较，相对容差为 `1e-9`，绝对容差为 `1e-12` 毫秒。
+- 独立复算三条正式记录的耗时、总能耗和增量能耗中位数，与画像逐项核对。预热保留供审计，不进入任何统计量。
+- 三份审计输入须为运行目录内的文件，不接受符号链接。所有组通过校验后才写入两张交付表。任一输入缺失、错误行、缺组、重复轮次或核对不符均报错退出，保留原始输入及失败详情。若同一目录已有上次导出的普通 CSV 文件，校验失败时将这两张旧表移至独立的 `invalid-delivery-*` 子目录。禁止删错、补值或用部分成功的汇总冒充完整交付。
+
+---
+
 ## 七、CLI 命令设计与核心模块约束
 
 ### 7.1 通过 `uv run` 执行的命令行接口
@@ -577,7 +625,7 @@ uv run ruff check src tests
 
 ---
 
-## 八、测试矩阵与四周开发计划
+## 八、测试矩阵与实施计划
 
 ### 8.1 自动化测试矩阵（`uv run pytest`）
 1. **统一质量判定一致性测试**：向评估器传入相同未改动图像，断言直接下传路径与无损压缩路径产出完全一致的 `TP/FP/FN` 与 F1/mAP。
@@ -587,11 +635,11 @@ uv run ruff check src tests
 5. **能量积分与来源隔离测试**：对已知恒定功率与斜坡功率序列测试梯形积分及空闲基线扣除精度（误差 `< 1e-6`）；验证 `estimated` 后端绝不能输出 `measured_*` 标签，且混合不同 `energy_source_type` 聚合时主动报错拒绝静默合并。
 6. **端到端离线烟雾测试**：在仓库内置的微型合成/公开样例（3–5 张图）上离线跑通 `verify-dataset → run → summarize → plot`，验证全部产物 Schema 完整且可复现。
 
-### 8.2 四周里程碑规划
+### 8.2 里程碑规划
 
-| 周次 | 实施重点 | 阶段交付物 |
+| 阶段 | 实施重点 | 阶段交付物 |
 | :--- | :--- | :--- |
-| **第 1 周** | 用 `uv` 初始化项目；锁定首批 20–30 张公开民用遥感固定样本及标注；在普通电脑跑通 `direct_downlink` 与 1 条压缩或筛选路径，输出逐样本记录 | 第 1 周可现场演示的双路径逐样本测量记录表与最小运行脚本 |
-| **第 2 周** | 冻结统一下游任务质量判定器（含筛选漏检计入 FN 逻辑）；扩展至完整固定样本集（50–200 张）与多参数档位配置（如多压缩质量或筛选阈值） | 完整双路径质量对比记录 + 漏检损失核查报告 + 单元测试 |
-| **第 3 周** | 实现多后端 `power.py`（空闲基线、预热、重复轮次、`batch_loop` 模式）；优先部署到边缘板卡配合功率仪表/板载传感器完成实测（无板卡时明确执行估算对照并标注边界） | 含完整能耗数据与设备/仪表配置元数据的正式运行原始记录 |
-| **第 4 周** | 完成 `aggregator.py`（导出 `sample_profiles.csv` 与 `summary.json`）、`plotter.py`、全套 `pytest` 测试、`scripts/run_reproduce.sh` 与完整 `README.md`，锁定 `uv.lock` | 自包含、可回查、他人可一键复现的完整提交包 |
+| **阶段 1** | 用 `uv` 初始化项目；锁定首批 20–30 张公开民用遥感固定样本及标注；在普通电脑跑通 `direct_downlink` 与 1 条压缩或筛选路径，输出逐样本记录 | 可现场演示的双路径逐样本测量记录表与最小运行脚本 |
+| **阶段 2** | 冻结统一下游任务质量判定器（含筛选漏检计入 FN 逻辑）；扩展至完整固定样本集（50–200 张）与多参数档位配置（如多压缩质量或筛选阈值） | 完整双路径质量对比记录 + 漏检损失核查报告 + 单元测试 |
+| **阶段 3** | 实现多后端 `power.py`（空闲基线、预热、重复轮次、`batch_loop` 模式）；优先部署到边缘板卡配合功率仪表/板载传感器完成实测（无板卡时明确执行估算对照并标注边界） | 含完整能耗数据与设备/仪表配置元数据的正式运行原始记录 |
+| **阶段 4** | 完成 `aggregator.py`（导出 `sample_profiles.csv` 与 `summary.json`）、`plotter.py`、全套 `pytest` 测试、`scripts/run_reproduce.sh` 与完整 `README.md`，锁定 `uv.lock` | 自包含、可回查、他人可一键复现的完整提交包 |
